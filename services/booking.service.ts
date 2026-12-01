@@ -1,4 +1,5 @@
 import type { Booking } from "@/types/booking"
+import type { GetBookingDetailResponse } from "@/types/booking"
 
 // BASE URL
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5000/api/v1'
@@ -64,7 +65,7 @@ export async function getProviderBookings (token: string): Promise<GetBookingsRe
 }
 
 
-export async function getBookingById (bookingId: string, token: string): Promise<GetBookingResponse> {
+export async function getBookingById (bookingId: string, token: string): Promise<GetBookingDetailResponse> {
 
     const res = await fetch(`${BASE_URL}/bookings/${bookingId}`, {
         method: 'GET',
@@ -74,7 +75,7 @@ export async function getBookingById (bookingId: string, token: string): Promise
         credentials: 'include'
     })
 
-    return handleResponse<GetBookingResponse>(res)
+    return handleResponse<GetBookingDetailResponse>(res)
 }
 
 export async function startBooking (bookingId: string, token: string): Promise<BookingActionResponse> {

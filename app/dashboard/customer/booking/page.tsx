@@ -52,7 +52,7 @@ export default function Booking () {
         cancelled: 'bg-red-100 text-red-700',
     }
     
-    // EXPIRE bookingUOTE
+    // EXPIRE booking QUOTE
     const  getExpiresIn = (createAt: string): string => {
         const created = new Date(createAt)
         const expires = new Date(created.getTime() +24 * 60 * 60 * 1000) // +24

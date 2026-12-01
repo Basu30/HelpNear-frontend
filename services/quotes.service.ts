@@ -70,7 +70,7 @@ type SubmitQuoteInput = {
     estimated_time?: string
 }
 
-export async function submitQuote (data: SubmitQuoteInput, jobId: string, token: string): Promise<{ message: string, quote: string}> {
+export async function submitQuote (jobId: string, data: SubmitQuoteInput, token: string): Promise<{ message: string, quote: Quote}> {
 
     const response = await fetch(`${BASE_URL}/jobs/${jobId}/quotes`, {
         method: 'POST',
@@ -83,7 +83,7 @@ export async function submitQuote (data: SubmitQuoteInput, jobId: string, token:
         credentials: 'include'
     })
 
-    return handleResponse<{message: string, quote: string}>(response)
+    return handleResponse<{message: string, quote: Quote}>(response)
 }
 
 // ------------------- GET JOB QUOTES -------------------------------------

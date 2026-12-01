@@ -108,7 +108,7 @@ export default function HomePage() {
             </div>
             <div className='text-center'>
               <p className="text-blue-600 text-2xl">👥</p>
-              <p className="font-semibold xl:text-[2rem] text-lg">500+</p>
+              <p className="font-semibold xl:text-[2rem] text-lg">500+{jobs.filter((job) => job.status === 'completed').length}</p>
               <p className="text-sm text-slate-500">Jobs Completed</p>
             </div>
           </div>

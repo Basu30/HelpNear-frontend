@@ -1,4 +1,4 @@
-import type { JobRequest } from "@/types/job"
+import type { JobDetail, JobRequest, MyQuote } from "@/types/job"
 import type { JobStatus } from "@/constant/mainStatus"
 
 // BASE URL
@@ -16,6 +16,12 @@ export type GetJobsResponse = {
 
 export type GetJobResponse = {
     job: JobRequest
+}
+
+export type GetJobDetailResponse = {
+    job: JobDetail
+    quote_count: number
+    my_quote: MyQuote | null
 }
 
 
@@ -74,6 +80,7 @@ type CreateJobInput = {
 
 }
 
+
 // ------ CREATE JOB ---------------------------------------
 
 export default async function createJob( data: CreateJobInput, token: string ): Promise<CreateJobResponse> {
@@ -121,7 +128,7 @@ export async function getCustomerJobs(token: string): Promise<GetJobsResponse> {
 
 // ------------- GET JOB BY ID -------------------------------
 
-export async function getJobById(jobId: string, token: string): Promise<GetJobResponse> {
+export async function getJobById(jobId: string, token: string): Promise<GetJobDetailResponse> {
 
     const res = await fetch(`${BASE_URL}/jobs/${jobId}`, {
         method: 'GET',
@@ -132,7 +139,7 @@ export async function getJobById(jobId: string, token: string): Promise<GetJobRe
         credentials: 'include'
     })
 
-    return handleResponse<GetJobResponse>(res)
+    return handleResponse<GetJobDetailResponse>(res)
 }
 
 

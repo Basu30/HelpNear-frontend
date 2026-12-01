@@ -5,9 +5,11 @@ import { useAuth } from "@/lib/auth-context";
 import { getProviderJobs } from "@/services/provider.service";
 import { getAllJobs } from "@/services/jobs.service";
 import type { JobRequest } from "@/types/job";
+import { useRouter } from "next/navigation";
 
 const ProviderJobs = () => {
     const { token, isLoading } = useAuth();
+    const router = useRouter();
 
     const [jobs, setJobs] = useState<JobRequest[]>([]);
     const [count, setCount] = useState(0);
@@ -187,7 +189,9 @@ const ProviderJobs = () => {
                                 </div>
 
                                 <div className="mt-6 flex items-center justify-end">
-                                    <button className="px-4 py-2 rounded-xl bg-blue-500 text-white text-sm font-medium active:bg-blue-600 transition active:scale-97">
+                                    <button 
+                                        onClick={() => router.push(`/dashboard/provider/p_jobs/${job.id}`)}
+                                        className="px-4 py-2 rounded-xl bg-blue-500 text-white text-sm font-medium active:bg-blue-600 transition active:scale-97">
                                         View Details
                                     </button>
 
