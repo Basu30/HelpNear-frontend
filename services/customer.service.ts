@@ -1,4 +1,4 @@
-import type { CustomerProfile } from "@/types/customerProfile";
+import type { CustomerProfile, OwnCustomerProfile } from "@/types/customerProfile";
 
 
 
@@ -51,6 +51,40 @@ async function handleResponse<T>(res: Response): Promise<T> {
 }
 
 
+
+export type UpdateCustomerProfileInput = {
+    phone?: string
+    city?: string
+    district?: string
+    default_address?: string
+}
+
+export async function getOwnProfile(token: string): Promise<{ profile: OwnCustomerProfile }> {
+    const res = await fetch(`${BASE_URL}/customer/profile`, {
+        method: 'GET',
+        headers: { 'Authorization': `Bearer ${token}` },
+        credentials: 'include',
+    })
+    return handleResponse<{ profile: OwnCustomerProfile }>(res)
+}
+
+export async function updateProfile(
+    data: UpdateCustomerProfileInput,
+    token: string
+): Promise<{ message: string }> {
+    const res = await fetch(`${BASE_URL}/customer/profile`, {
+        method: 'PATCH',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(data),
+        credentials: 'include',
+    })
+    return handleResponse<{ message: string }>(res)
+}
+
+
 export async function getAllCustomers (token: string): Promise<GetProfileResponse> {
     
     const res = await fetch(`${BASE_URL}/customers`, {
@@ -65,23 +99,3 @@ export async function getAllCustomers (token: string): Promise<GetProfileRespons
     return handleResponse<GetProfileResponse>(res)
 }
 
-type CustomerProfileInput = {
-    city?: string
-    district?: string
-    default_address?: string
-}
-export async function updateProfile (token: string, data: CustomerProfileInput): Promise<UpdateProfileResponse> {
-
-    const res = await fetch(`${BASE_URL}/customer/profile`, {
-        method: 'PATCH',
-        headers: {
-            'Content-Type' : 'application/json',
-            'Authorization' : `Bearer ${token}`
-        },
-        body: JSON.stringify( data ),
-
-        credentials: 'include'
-    })
-
-    return handleResponse<UpdateProfileResponse>(res)
-}

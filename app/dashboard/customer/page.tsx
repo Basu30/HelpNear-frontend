@@ -1,104 +1,117 @@
 'use client'
 
 import Image from "next/image"
-import type { CustomerProfile } from "@/types/customerProfile"
 import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
 import { useAuth } from "@/lib/auth-context"
-import { getAllCustomers, updateProfile } from "@/services/customer.service"
+import { getOwnProfile } from "@/services/customer.service"
+import { getCustomerBookings } from "@/services/booking.service"
+import { getCustomerJobs } from "@/services/jobs.service"
+import { getCustomerJobsWithQuotes } from "@/services/quotes.service"
+import type { JobWithQuotes } from "@/services/quotes.service"
+import type { CustomerProfile } from "@/types/customerProfile"
+import type { Booking } from "@/types/booking"
+import type { JobRequest } from "@/types/job"
 
+const statusColors: Record<string, string> = {
+    in_progress: 'bg-green-100 text-green-700',
+    confirmed:   'bg-yellow-100 text-yellow-700',
+    completed:   'bg-gray-100 text-gray-700',
+    cancelled:   'bg-red-100 text-red-700',
+}
 
+const capitalize = (s?: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '')
+const plural = (n: number, word: string) => `${n} ${word}${n !== 1 ? 's' : ''}`
 
-const Badges = [
-    { id: '1', badgeName: 'Reliable'},
-    { id: '2', badgeName: 'Clear Communicator'},
-    { id: '3', badgeName: 'Pays on time'},
+type AttentionItem = {
+    key: string
+    text: string
+    action: string
+    href: string
+}
 
-]
+export default function CustomerDashboard() {
+    const { user, token, isLoading } = useAuth()
+    const router = useRouter()
 
-const Providers = [
-    { id: 1, name: 'Sarah. M', rate: '4.9', img: '/images/Basu3.JPEG'},
-    { id: 2, name: 'Mike. T', rate: '4.6', img: '/images/Basu3.JPEG'},
-    { id: 3,name: 'John. D', rate: '4.7', img: '/images/Basu3.JPEG'},
-    { id: 4, name: 'Clean Team', rate: '4.8', img: '/images/Basu3.JPEG'},
-    { id: 5, name: 'Sarah. M', rate: '4.4', img: '/images/Basu3.JPEG'},
-]
-
-const Experience = [
-    {id: '1', position: 'Senior Cleaner', company: 'Sparkle Cleaning Services', start: '2021', end: 'present', desc: 'Provide deep cleaning services for homes and offices. Manage client schedules and ensure 100% satisfaction' },
-    {id: '2', position: 'Cleaner', company: 'Sparkle Cleaning Services', start: '2010', end: '2021', desc: 'Provide deep cleaning services for homes and offices. Manage client schedules and ensure 100% satisfaction' },
-    {id: '3', position: 'Assistant Cleaner', company: 'Sparkle Cleaning Services', start: '2009', end: '2010', desc: 'Provide deep cleaning services for homes and offices. Manage client schedules and ensure 100% satisfaction' },
-]
-
-export default function CustomerDashboard(){
-    const {user, token, isLoading } = useAuth();
-
-    // PROFILE DATA FROM API
+    // DATA FROM API
     const [profile, setProfile] = useState<CustomerProfile | null>(null)
+    const [bookings, setBookings] = useState<Booking[]>([])
+    const [jobs, setJobs] = useState<JobRequest[]>([])
+    const [jobsWithQuotes, setJobsWithQuotes] = useState<JobWithQuotes[]>([])
 
-    // EDIT MODE TOGGLE
-    const [isEditing, setIsEditing] = useState(false)
-
-    // FORM DATA - PRE-FILLED WHEN ENTERING EDIT MODE
-    const [formData, setFormData] = useState({
-        city: '',
-        district: '',
-        default_address: '',
-    });
-
-
-    
     // UI
     const [loading, setLoading] = useState(true)
-    const [saving, setSaving] = useState(false)
-    const [error, setError] = useState<string | null>(null)
-    const [success, setSuccess] = useState<string | null>(null)
+    const [loadError, setLoadError] = useState<string | null>(null)
 
     useEffect(() => {
-      if(isLoading || !token) return
+        if (isLoading || !token) return
 
-        getAllCustomers(token)
-          .then(data => setProfile(data.customers))
-          .catch(err => setError( err.message ))
-          .finally(() => setLoading(false))
-    }, [isLoading, token]);
-
-
-    // SAVE HANDLER
-    // const handleSave = async () => {
-    //     setSaving(true)
-    //     setError(null)
-    //     setSuccess(null)
-
-    //     try {
-    //         await updateProfile({
-    //                 ...formData,
-    //                 city: formData.city,
-    //                 district: formData.district,
-    //                 default_address: formData.default_address
-    //             }, 
-    //             token!),
-              
-           
-
-    //         setSuccess('Profile updated successfully')
-    //         setIsEditing(false)
-
-    //         // REFRESH PROFILE DATA
-    //         const updated = await ownProfile(token!)
-    //         setProfile(updated.profile)
-
-    //     } catch (err) {
-    //         if (err instanceof Error ) setError(err.message)
-    //     } finally {
-    //         setSaving(false)
-    //     }
-    // }
+        Promise.all([
+            getOwnProfile(token),
+            getCustomerBookings(token),
+            getCustomerJobs(token),
+            getCustomerJobsWithQuotes(token),
+        ])
+            .then(([p, b, j, q]) => {
+                setProfile(p.profile)
+                setBookings(b.bookings)
+                setJobs(j.jobs)
+                setJobsWithQuotes(q.jobs)
+            })
+            .catch(err => setLoadError(err.message))
+            .finally(() => setLoading(false))
+    }, [isLoading, token])
 
     if (loading) return (
         <div className="flex justify-center items-center min-h-screen">
-            <p className="text-gray-400">Loading profile...</p>
+            <p className="text-gray-400">Loading dashboard...</p>
         </div>
     )
+
+    if (loadError) return (
+        <div className="flex justify-center items-center min-h-screen">
+            <p className="text-red-500">{loadError}</p>
+        </div>
+    )
+
+    // ── Derived on render, not stored in state ──────────────────
+    const completed = profile?.total_completed_bookings ?? 0
+    const cancelled = profile?.total_cancelled_bookings ?? 0
+    const rating = profile ? Number(profile.average_rating) : 0
+    const ratingText = rating > 0 ? rating.toFixed(1) : '—'
+
+    // NEEDS YOUR ATTENTION
+    const waitingQuotes = jobsWithQuotes.reduce((sum, j) => sum + j.pending_count, 0)
+    const jobsWaiting = jobsWithQuotes.filter(j => j.pending_count > 0).length
+
+    // `=== false` on purpose: if the backend doesn't send has_review yet (undefined),
+    // we show nothing instead of wrongly asking for a review that already exists
+    const toReview = bookings.filter(b => b.status === 'completed' && b.has_review === false)
+
+    const attention: AttentionItem[] = []
+
+    if (waitingQuotes > 0) {
+        attention.push({
+            key: 'quotes',
+            text: `${plural(waitingQuotes, 'quote')} waiting for your decision on ${plural(jobsWaiting, 'job')}`,
+            action: 'Review quotes',
+            href: '/dashboard/customer/c_quotes',
+        })
+    }
+
+    if (toReview.length > 0) {
+        attention.push({
+            key: 'reviews',
+            text: `${plural(toReview.length, 'completed booking')} waiting for your review`,
+            action: 'Leave a review',
+            // one booking: open it directly. Several: open the list
+            href: toReview.length === 1
+                ? `/dashboard/customer/booking/${toReview[0].id}`
+                : '/dashboard/customer/booking',
+        })
+    }
+
     return (
         <main className="h-[100vh] overflow-auto no-scrollbar text-black text-center bg-gradient-to-br from-slate-20 via-blue-100 to-indigo-20">
             <div className="flex flex-col justify-between items-center md:p-4 m-2">
@@ -112,21 +125,21 @@ export default function CustomerDashboard(){
                             className="active:scale-97 text-white"
                         />
                         <input
-                            title="Search" 
+                            title="Search"
                             placeholder="Search..."
                             className="w-full ml-2 border-none outline-none"
                         />
                     </div>
-                    
+
                     <div className="flex md:w-1/2 justify-end items-center">
-                        <Image 
+                        <Image
                             src={'/images/notification.png'}
                             alt="Picture"
                             width={20}
                             height={20}
                             className="w-8 h-8 p-2 rounded-full mx-4 border-1 bg-white hover:bg-gray-300 active:scale-97  shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)]"
                         />
-                        <Image 
+                        <Image
                             src={'/images/Basu3.JPEG'}
                             alt="Picture"
                             loading="eager"
@@ -137,11 +150,11 @@ export default function CustomerDashboard(){
                     </div>
                 </div>
 
-                {/* PROFILE */}
+                {/* PROFILE SUMMARY */}
                 <div className="flex items-center md:justify-between justify-evenly md:w-9/10 w-full text-white rounded-2xl bg-blue-500 my-4">
                     <div className="md:grid grid-cols-2 items-center">
-                      
-                        <Image 
+
+                        <Image
                             src={'/images/Basu3.JPEG'}
                             alt="Picture"
                             loading="eager"
@@ -149,153 +162,92 @@ export default function CustomerDashboard(){
                             height={50}
                             className="object-cover md:flex hidden w-35 h-35 border-white border-4 rounded-full ml-10 my-4"
                         />
-                        
+
                         <div className="text-left space-y-2">
-                            <h1 className="md:text-[1.5rem] font-bold ">{user?.full_name}</h1>
-                            <p className="text-sm">{user?.role.split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ') || ''}</p>
+                            <h1 className="md:text-[1.5rem] font-bold">{user?.full_name}</h1>
+                            <p className="text-sm">{capitalize(user?.role)}</p>
                             <p className="text-xs">
-                                {profile?.city && profile?.district 
-                                ? `${profile?.city}, ${profile?.district}` 
-                                : profile?.city ?? 'Location not set'} 
+                                {profile?.city && profile?.district
+                                    ? `${profile.city}, ${profile.district}`
+                                    : profile?.city ?? 'Location not set'}
                             </p>
                             <div className="flex space-x-2">
                                 <div className="flex bg-blue-400 rounded-xl px-0.5 py-0.5 text-xs gap-1 items-center">
-                              
                                     <Image
                                         src={'/images/star.png'}
-                                        alt="Job Completed"
-                                        width={20} 
+                                        alt="Rating"
+                                        width={20}
                                         height={20}
                                         className="md:w-1/8 h-auto ml-1"
-                                    /> 
-                                    {profile?.average_rating} - ({profile?.total_reviews} reviews)
-                               
+                                    />
+                                    {ratingText} - ({profile?.total_reviews ?? 0} reviews)
                                 </div>
-                                <span className="flex items-center bg-blue-400 rounded-xl px-2 text-xs gap-1 ">
+                                <span className="flex items-center bg-blue-400 rounded-xl px-2 text-xs gap-1">
                                     <Image
                                         src={'/images/protect.png'}
-                                        alt="Job Completed"
+                                        alt="Verified"
                                         width={50}
                                         height={50}
                                         className="w-1/2 h-auto"
                                     />
-                                   {profile?.is_identity_verified === true ? 'Verified' : 'Unverified'}
+                                    {profile?.is_identity_verified ? 'Verified' : 'Unverified'}
                                 </span>
                             </div>
                         </div>
                     </div>
-                    
-                    <button onClick={() => setIsEditing(true)} className="bg-blue-600 md:text-[1.1rem] text-sm border-1 border-blue-700 rounded-xl md:py-1 md:px-6 px-2 md:mr-10 hover:bg-blue-700 active:scale-98 cursor-pointer shadow-[0px_0px_10px_0px_rgba(0,0,0,0.2)]">
+
+                    {/* Editing lives on the profile page, so there is one place to edit */}
+                    <button
+                        onClick={() => router.push('/dashboard/customer/c_profile')}
+                        className="bg-blue-600 md:text-[1.1rem] text-sm border-1 border-blue-700 rounded-xl md:py-1 md:px-6 px-2 md:mr-10 hover:bg-blue-700 active:scale-98 cursor-pointer shadow-[0px_0px_10px_0px_rgba(0,0,0,0.2)]">
                         ✏️ Edit profile
                     </button>
                 </div>
 
-                {success && (
-                    <p className="text-green-600 text-sm text-center mt-2">{success}</p>
-                )}
-
-                {error && (
-                    <p className="text-red-500 text-sm text-center mt-2">{error}</p>
-                )}
-            
-                <div className="md:flex flex-row justify-center md:w-9/10 gap-10">
-                    <div className="flex flex-col gap-4">
-                        <div className="flex flex-col justify-center items-center bg-white border-1 border-gray-200 rounded-2xl h-auto p-4 shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)]">
-                            <h1 className="font-bold w-full text-left mb-2">About me</h1>                            
-                                
-                            {/* {!isEditing ? (
-                                <p className="text-left">{profile?.bio ?? 'No bio yet'}</p>
-                                ) : (
-                                <div className="w-full flex flex-col gap-3">
-                                    <textarea
-                                        name="bio"
-                                        value={formData.bio}
-                                        onChange={(e) => setFormData({...formData, bio: e.target.value})}
-                                        placeholder="Tell customers about yourself..."
-                                        rows={4}
-                                        className="w-full rounded-xl border p-3 text-black"
-                                    />
-                                    <input
-                                        name="city"
-                                        value={formData.city}
-                                        onChange={(e) => setFormData({...formData, city: e.target.value})}
-                                        placeholder="City"
-                                        className="rounded-xl border p-3 text-black"
-                                    />
-                                    <input
-                                        name="district"
-                                        value={formData.district}
-                                        onChange={(e) => setFormData({...formData, district: e.target.value})}
-                                        placeholder="District"
-                                        className="rounded-xl border p-3 text-black"
-                                    />
-                                    <input
-                                        name="experience_years"
-                                        type="number"
-                                        value={formData.experience_years}
-                                        onChange={(e) => setFormData({...formData, experience_years: e.target.value})}
-                                        placeholder="Years of experience"
-                                        className="rounded-xl border p-3 text-black"
-                                    /> */}
-                                    {/* Category selector
-                                    <div className="flex flex-wrap gap-2">
-                                        {categories.map(cat => (
+                {/* NEEDS YOUR ATTENTION */}
+                <div className="md:w-9/10 w-full mb-4 text-left">
+                    <div className={`rounded-2xl border p-4 shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)] ${
+                        attention.length > 0 ? 'bg-yellow-50 border-yellow-200' : 'bg-green-50 border-green-200'
+                    }`}>
+                        {attention.length === 0 ? (
+                            <p className="font-semibold text-green-800">
+                                ✓ You&apos;re all caught up. Nothing needs your attention right now.
+                            </p>
+                        ) : (
+                            <>
+                                <h2 className="font-bold text-yellow-900 mb-3">
+                                    Needs your attention ({attention.length})
+                                </h2>
+                                <div className="flex flex-col gap-3">
+                                    {attention.map((item) => (
+                                        <div
+                                            key={item.key}
+                                            className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-white rounded-xl border border-yellow-200 p-3"
+                                        >
+                                            <p className="font-medium text-gray-800">{item.text}</p>
                                             <button
-                                                key={cat.id}
-                                                type="button"
-                                                onClick={() => setSelectCategories(prev =>
-                                                    prev.includes(cat.id)
-                                                    ? prev.filter(id => id !== cat.id)
-                                                    : [...prev, cat.id]
-                                                )}
-                                                className={`px-4 py-2 rounded-xl border text-sm ${
-                                                    selectCategories.includes(cat.id)
-                                                    ? 'bg-blue-500 text-white border-blue-500'
-                                                    : 'bg-white text-gray-700 border-gray-300'
-                                                }`}
-                                            >
-                                                {cat.name}
+                                                onClick={() => router.push(item.href)}
+                                                className="px-4 py-2 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 active:scale-98 whitespace-nowrap">
+                                                {item.action}
                                             </button>
-                                        ))}
-                                    </div> */}
-
-                                    {/* Save + Cancel */}
-                                    {/* <div className="flex gap-3">
-                                        <button
-                                            onClick={handleSave}
-                                            disabled={saving}
-                                            className="px-6 py-2 bg-blue-500 text-white rounded-xl hover:bg-blue-600 disabled:opacity-50"
-                                        >
-                                            {saving ? 'Saving...' : 'Save'}
-                                        </button>
-                                        <button
-                                            onClick={() => setIsEditing(false)}
-                                            className="px-6 py-2 border rounded-xl hover:bg-gray-50"
-                                        >
-                                            Cancel
-                                        </button>
-                                    </div>
+                                        </div>
+                                    ))}
                                 </div>
-                            )} */}
-                           
-                            <div className="flex gap-4 mt-3 w-full">
-                                {Badges.map((b, i) => (
-                                    <p key={i} className="text-sm font-bolder">
-                                        <span className="px-4 py-0.5 bg-gray-200 rounded-xl">{b.badgeName}</span>
-                                    </p>
-                                    
-                                ))}
-                               
-                            </div>
-                        </div> 
-                  
-                        {/* Stats */}
-                        <div className="grid grid-cols-4 gap-4 ">
+                            </>
+                        )}
+                    </div>
+                </div>
+
+                <div className="md:flex flex-row justify-center md:w-9/10 gap-10">
+                    <div className="flex flex-col gap-4 md:w-2/3">
+
+                        {/* STATS */}
+                        <div className="grid grid-cols-4 gap-4">
                             {[
-                                ['12', 'Jobs Posted'],
-                                ['9', 'Jobs Completed'],
-                                ['4.8', 'Average Rating'],
-                                ['5', 'Providers Saved'],
+                                [String(jobs.length), 'Jobs Posted'],
+                                [String(completed), 'Jobs Completed'],
+                                [ratingText, 'Average Rating'],
+                                [String(cancelled), 'Cancelled'],
                             ].map(([value, label]) => (
                                 <div
                                     key={label}
@@ -304,135 +256,85 @@ export default function CustomerDashboard(){
                                     <p className="text-2xl font-bold">{value}</p>
                                     <p className="text-sm text-gray-500 mt-2">{label}</p>
                                 </div>
-                            ))}     
-                        </div> 
+                            ))}
+                        </div>
 
-                        <div className="flex flex-col justify-center items-center bg-white  border-1 border-gray-200 rounded-2xl p-4 shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)]">
+                        {/* RECENT BOOKINGS */}
+                        <div className="flex flex-col justify-center items-center bg-white border-1 border-gray-200 rounded-2xl p-4 shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)]">
                             <div className="flex justify-between w-full items-center mb-4 p-2">
-                                <h1 className="font-bold w-full text-left ">Recent Bookings</h1>
-                                <button className="flex w-full justify-end text-blue-800 font-medium hover:text-blue-500 active:scale-98">View all</button>
+                                <h1 className="font-bold w-full text-left">Recent Bookings</h1>
+                                <button
+                                    onClick={() => router.push('/dashboard/customer/booking')}
+                                    className="flex w-full justify-end text-blue-800 font-medium hover:text-blue-500 active:scale-98">
+                                    View all
+                                </button>
                             </div>
-                           
-                            <div className="flex flex-col gap-4 justify-start w-full px-4">
-                                {Experience.map((e, i) => (  
-                                    <div key={i} className="flex gap-4 border-b-1 border-gray-300 ">
-                                        <div  className="bg-blue-200 rounded-xl h-max p-2">
-                                            <Image
-                                                src={'/images/experience.png'}
-                                                alt="Job Completed"
-                                                width={50}
-                                                height={50}
-                                                className="w-auto h-auto"
-                                            />
+
+                            {bookings.length === 0 ? (
+                                <p className="text-gray-500 py-6">No bookings yet</p>
+                            ) : (
+                                <div className="flex flex-col gap-4 justify-start w-full px-4">
+                                    {bookings.slice(0, 3).map((b) => (
+                                        <div
+                                            key={b.id}
+                                            onClick={() => router.push(`/dashboard/customer/booking/${b.id}`)}
+                                            className="flex gap-4 border-b-1 border-gray-300 cursor-pointer hover:bg-gray-50">
+                                            <div className="bg-blue-200 rounded-xl h-max p-2">
+                                                <Image
+                                                    src={'/images/experience.png'}
+                                                    alt="Booking"
+                                                    width={50}
+                                                    height={50}
+                                                    className="w-auto h-auto"
+                                                />
+                                            </div>
+
+                                            <div className="flex flex-col text-left text-gray-500 -space-y-1 mb-2 w-full">
+                                                <span className="text-black font-bold text-[1.1rem] mb-1">{b.title}</span>
+                                                <span>Provider: {b.provider_name ?? '—'}</span>
+                                                <span>
+                                                    {new Date(b.created_at).toLocaleDateString('en-CA', {
+                                                        year: 'numeric', month: 'short', day: 'numeric',
+                                                    })}
+                                                </span>
+                                            </div>
+
+                                            <div className="flex flex-col items-end justify-center gap-1 mb-2">
+                                                <span className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${statusColors[b.status] ?? 'bg-gray-100 text-gray-700'}`}>
+                                                    {b.status.toUpperCase()}
+                                                </span>
+                                                <span className="font-semibold text-black">${b.price}</span>
+                                            </div>
                                         </div>
-                              
-                                        <p className="flex flex-col text-left text-gray-500 -space-y-1 mb-2">
-                                            <span className="text-black font-bold text-[1.1rem] mb-1">{e.position}</span>
-                                            <span>{e.company}</span>
-                                            <span>{e.start} - {e.end}</span>
-                                            <span>{e.desc}</span>
-                                        </p>
-                                    </div>
-                                ))}
-                            </div>  
+                                    ))}
+                                </div>
+                            )}
                         </div>
                     </div>
 
                     <div className="flex flex-col md:w-1/3 gap-3">
-                        <div className="flex flex-col justify-center items-center bg-white  border-1 border-gray-200 rounded-2xl gap-2 p-6 shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)]">
-                            <h1 className="font-bold">Profile Stats</h1>
-                            <div className="grid grid-cols-3 items-center">
-                                <span className="flex flex-col items-center text-xs space-y-2">
-                                    <span className="relativ flex justify-center items-center  bg-green-100 rounded-full w-10 h-10 shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)]">
-                                        <Image
-                                            src={'/images/comp.png'}
-                                            alt="Job Completed"
-                                            width={50}
-                                            height={50}
-                                            className="w-1/2 h-auto"
-                                        />
-                                    </span>
-                                    
-                                    <span className="font-bold text-xl"> {profile?.total_completed_bookings} </span> 
-                                    Completed Bookings
-                                </span>
-
-                                <span className="flex flex-col items-center text-xs space-y-2">
-                                    <span className="relative flex justify-center items-center bg-yellow-100 rounded-full w-10 h-10 shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)]">
-                                        <Image
-                                            src={'/images/star.png'}
-                                            alt="Rating"
-                                            width={50}
-                                            height={50}
-                                            className="absolute w-1/2 h-auto"
-                                        />
-                                    </span>
-                                    
-                                    <span className="font-bold text-xl"> {profile?.average_rating} </span> 
-                                    Rating
-                                </span>
-                                <span className="flex flex-col items-center text-xs  space-y-2">
-                                    <span className="relative flex justify-center items-center bg-blue-100 rounded-full w-10 h-10 shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)]">
-                                        <Image
-                                            src={'/images/good.png'}
-                                            alt="Success job "
-                                            width={50}
-                                            height={50}
-                                            className="absolute w-2/3 h-auto"
-                                        />
-                                    </span>
-                                    
-                                    <span className="font-bold text-xl"> 98% </span> 
-                                    Job Success
-                                </span>
-                            </div>
-                           
-                        </div> 
-                        <div className="flex flex-col justify-center items-center bg-white rounded-xl  shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)]">
-                            <div className="flex justify-between w-full items-center mb-4 p-2">
-                                <h1 className="font-medium w-full text-left ">Saved Providers</h1>
-                                <button className="flex w-full justify-end text-blue-800 font-medium hover:text-blue-500 active:scale-98">View all</button>
-                            </div>
-                            <div className="grid grid-cols-4 gap-6 truncate">
-                                {Providers.slice(1,5).map((p) => (
-                                <div key={p.id} className="">
-                                    <Image 
-                                        src={p.img}
-                                        alt="provider"
-                                        width={60}
-                                        height={60}
-                                        className="object-cover rounded-full w-20 h-20"
-                                    />
-                                    <h1 className="font-medium">{p.name}</h1>
-                                    <span>{p.rate}</span>
-                                </div>
-                            ))}
-                            </div>
-                            
-                            
-                            
-                        </div> 
-                        <div className="flex justify-center items-center bg-white  border-1 rounded-xl ">Quick Actions</div> 
-                        <div className="flex justify-center items-center bg-white  border-1 rounded-xl ">Account Settings</div> 
-                    </div>    
-
-                </div>
-
-               
-                
-                {/* <footer className="flex items-center justify-between border-1 rounded-xl mt-2 md:px-10 px-2 h-20">
-                    <div>
-                        <h1 className="font-bold md:text-xl text-sm">Need Help? We're here for you.</h1>
-                    <p className="text-[0.9rem] text-black/50 italic">Visit our help center or contact our support team</p>
+                        {/* QUICK ACTIONS */}
+                        <div className="flex flex-col bg-white rounded-xl p-4 gap-2 shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)]">
+                            <h1 className="font-medium text-left">Quick Actions</h1>
+                            <button
+                                onClick={() => router.push('/dashboard/customer/create_job')}
+                                className="px-4 py-2 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 active:scale-98">
+                                Post a job
+                            </button>
+                            <button
+                                onClick={() => router.push('/dashboard/customer/c_jobs')}
+                                className="px-4 py-2 rounded-xl border border-gray-300 hover:bg-gray-50 active:scale-98">
+                                My jobs
+                            </button>
+                            <button
+                                onClick={() => router.push('/dashboard/customer/c_messages')}
+                                className="px-4 py-2 rounded-xl border border-gray-300 hover:bg-gray-50 active:scale-98">
+                                Messages
+                            </button>
+                        </div>
                     </div>
-                    
-                    <button className="flex rounded-md md:px-4 py-1 font-bolder text-white bg-blue-500 hover:bg-blue-700 active:scale-98 truncate">Contact Support</button>
-                </footer> */}
-
+                </div>
             </div>
-            
-           
         </main>
     )
 }
-

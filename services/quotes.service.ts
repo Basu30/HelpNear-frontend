@@ -27,6 +27,21 @@ export type GetJobQuotesResponse = {
     count: number | null
 }
 
+export type JobWithQuotes = {
+    id: string
+    title: string
+    city: string
+    district: string | null
+    status: string
+    budget_min: number | null
+    budget_max: number | null
+    created_at: string
+    quote_count: number
+    pending_count: number
+    lowest_price: number | null
+    latest_quote_at: string
+}
+
 type WithDrawResponse = {
     message: string
     quote: Quote
@@ -60,6 +75,17 @@ async function handleResponse<T>(res: Response): Promise<T> {
 
     return res.json() as Promise<T>
 
+}
+
+export async function getCustomerJobsWithQuotes(
+    token: string
+): Promise<{ jobs: JobWithQuotes[]; count: number | null }> {
+    const res = await fetch(`${BASE_URL}/customer/quotes`, {
+        method: 'GET',
+        headers: { 'Authorization': `Bearer ${token}` },
+        credentials: 'include',
+    })
+    return handleResponse<{ jobs: JobWithQuotes[]; count: number | null }>(res)
 }
 
 // -------------- SUBMIT QUOTE ------------------------------------

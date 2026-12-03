@@ -19,6 +19,13 @@ export type CustomerProfile = {
     phone: string
 
 }
+export type OwnCustomerProfile = CustomerProfile & {
+    full_name: string
+    email: string
+    phone: string | null
+    is_email_verified: boolean
+    member_since: string
+}
 
 export type CreateCustomerProfileDTO = {
     profile_image_url?: string

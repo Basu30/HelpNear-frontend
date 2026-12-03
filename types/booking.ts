@@ -19,11 +19,13 @@ export type Booking = BookingBase & {
     price: number
     estimated_time: string | null
 
+
     // only in the customer's list
     provider_name?: string
     provider_rating?: number | null
     is_verified?: boolean | null
-
+     has_review?: boolean 
+ 
     // only in the provider's list
     customer_name?: string
     customer_rating?: number | null
@@ -60,7 +62,7 @@ export type BookingDetail = BookingBase & {
     provider_total_reviews: number | null
     completed_jobs: number | null
     is_verified: boolean | null
-
+   
     customer_name: string
     customer_email: string
     customer_phone: string | null

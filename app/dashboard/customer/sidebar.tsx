@@ -23,7 +23,7 @@ const SideBar = () => {
     }
 
     return (
-        <nav className="md:flex hidden min-h-screen justify-between flex-col text-center text-black border-r-1 border-gray-300 rounded-xl xl:w-1/6 w-2/8">
+        <nav className="md:flex hidden min-h-screen flex-col text-center text-black border-r-1 border-gray-300 rounded-xl xl:w-1/6 w-2/8">
             <div className="flex justify-center items-center border-b-1 border-gray-300">
                 <Image
                     src={'/images/helpNear-logo.png'}
@@ -36,7 +36,7 @@ const SideBar = () => {
                 
             </div>
             
-            <ul className="flex flex-col items-start xl:px-20 xl:text-[1.3rem] ">
+            <ul className="flex flex-col py-6 items-start xl:px-20 xl:text-[1.3rem] ">
                 <li  className={`flex justify-evenly items-center rounded-xl p-2 text-center hover:bg-gray-200 hover:text-blue-700 hover:scale-105 transition duration-200 ease-in-out ${pathname === '/dashboard/customer' ? 'bg-blue-100 text-blue-700 font-bold italic' : 'text-black'}`}>
                     {/* <Image
                         src={'/images/dashboard.png'}
@@ -83,7 +83,7 @@ const SideBar = () => {
 
             <div className="mx-6 rounded-xl bg-blue-300 md:py-50">Here could be Announcement</div>
 
-            <div className="flex justify-center">
+            <div className="flex justify-center pt-6">
                 <button onClick={handleLogout} className="flex rounded-md mb-2 px-4 py-1 font-bolder text-white bg-blue-500 hover:bg-blue-600 active:scale-98">
                     <Image 
                         src={'/images/logout.png'}
