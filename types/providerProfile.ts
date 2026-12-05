@@ -19,6 +19,8 @@ export type ProviderProfile = {
     email: string
     phone: string
     
+    is_available?: boolean
+    categories?: { id: string; name: string }[]
 }
 
 export type CreateProviderProfileDTO = {

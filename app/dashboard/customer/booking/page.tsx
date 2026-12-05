@@ -86,7 +86,7 @@ export default function Booking () {
     if (error)   return <p className="text-red-500">{error}</p>
 
     return (
-        <main className="min-h-screen text-black md:px-24 md:py-6 p-2 border-2">
+        <main className="min-h-screen text-black md:px-24 md:py-4 p-2">
             <h1 className="md:text-[2rem] font-bold">My Bookings</h1>
 
             <div className="md:p-6">
@@ -127,7 +127,7 @@ export default function Booking () {
                             </p>
                         </div>
                     ) : ( 
-                        <div className="h-[75vh] overflow-auto hidden-scrollbar">
+                        <div className="h-[70vh] overflow-auto none-scrollbar">
                             {filterbooking.map((booking) => (
                                 <div key={booking.id}>
                                     <div className="md:flex justify-between items-center justify-center border border-gray-300 rounded-xl md:p-4 p-2 md:gap-4 mt-4 shadow-sm hover:shadow-lg transition-all duration-300">

@@ -147,7 +147,7 @@ export default function CustomerProfilePage() {
 
     return (
         <main className="text-black min-h-screen bg-gray-100 p-4 md:p-6">
-            <div className="max-w-6xl mx-auto space-y-6">
+            <div className="max-w-6xl mx-auto space-y-6 h-[90vh] overflow-auto none-scrollbar">
 
                 {/* Header */}
                 <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">

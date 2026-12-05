@@ -9,7 +9,7 @@ export type Quote = {
     message: string | null
     estimated_time: string | null
     status: QuoteStatus
-    created_at: Date
+    created_at: string
     updated_at: Date
 
     title: string

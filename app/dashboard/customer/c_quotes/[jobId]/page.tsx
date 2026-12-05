@@ -352,7 +352,7 @@ export default function CustomerQuote() {
                                     {/* MESSAGE */}
                                     <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200">
                                         <p className="text-sm font-semibold text-slate-700 mb-2">
-                                            Message
+                                            Decription
                                         </p>
                                         <p className="text-sm md:text-base text-slate-600 leading-7">
                                             {quote.message ?? 'No message provided'}
@@ -364,7 +364,7 @@ export default function CustomerQuote() {
                                         <h3 className="text-3xl font-bold text-slate-900">${quote.price}</h3>
                                         <p className="text-sm text-slate-500">Estimated time</p>
                                         <p className="text-sm md:text-base font-medium text-slate-700">
-                                            {quote.estimated_time ?? 'Not specified'}
+                                            {quote.estimated_time ?? 'Not specified'} hours
                                         </p>
                                     </div>
                                 </div>

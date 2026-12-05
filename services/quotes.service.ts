@@ -56,7 +56,7 @@ type AcceptQuoteResponse = {
         provider_id: string
         accepted_quote_id: string
         status: string
-        created_at: string
+        created_at: Date
     }
 }
 // ------------- HANDLE RESPONSE HELPER --------------------------------

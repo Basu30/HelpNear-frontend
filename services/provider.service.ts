@@ -154,3 +154,19 @@ export async function getProviderJobs (token: string): Promise<GetJobsResponse> 
 
     return handleResponse<GetJobsResponse>(result)
 }
+
+export async function updateAvailability ( isAvailable: boolean, token: string): Promise<{ is_available: boolean}> {
+    const res = await fetch(`${BASE_URL}/provider/availability`, {
+        method: 'PATCH',
+        headers: {
+            'Content-type' : 'application/json',
+            'Authorization' : `Bearer ${token}`,
+        },
+
+        credentials: 'include',
+        body: JSON.stringify({ is_available: isAvailable})
+    })
+
+    return handleResponse<{ is_available: boolean }>(res)
+
+}

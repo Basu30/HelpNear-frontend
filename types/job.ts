@@ -15,9 +15,10 @@ export type JobRequest = {
     preferred_time: string | null
     status: JobStatus
     selected_quote_id: string | null
-    created_at: string
-    updated_at: string
+    created_at: Date
+    updated_at: Date
     category_name?: string
+    has_quoted?: boolean
 }
 
 export type CreateJobDTO = {
