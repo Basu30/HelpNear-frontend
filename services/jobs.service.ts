@@ -1,4 +1,4 @@
-import type { JobDetail, JobRequest, MyQuote } from "@/types/job"
+import type { JobDetail, JobRequest, MyQuote, CustomerJob } from "@/types/job"
 import type { JobStatus } from "@/constant/mainStatus"
 
 // BASE URL
@@ -22,6 +22,10 @@ export type GetJobDetailResponse = {
     job: JobDetail
     quote_count: number
     my_quote: MyQuote | null
+}
+
+export type GetCustomerJobsResponse = {
+    jobs: CustomerJob[]; count: number | null
 }
 
 
@@ -113,7 +117,7 @@ export async function getAllJobs(page: number = 1, limit: number = 10): Promise<
 
 // --------- GET CUSTOMER'S OWN JOBS --------------------------
 
-export async function getCustomerJobs(token: string): Promise<GetJobsResponse> {
+export async function getCustomerJobs(token: string): Promise<GetCustomerJobsResponse> {
 
     const res = await fetch(`${BASE_URL}/customer/jobs`, {
         method: 'GET',
@@ -123,7 +127,7 @@ export async function getCustomerJobs(token: string): Promise<GetJobsResponse> {
         credentials: 'include',
     })
 
-    return handleResponse<GetJobsResponse>(res)
+    return handleResponse<GetCustomerJobsResponse>(res)
 }
 
 // ------------- GET JOB BY ID -------------------------------
@@ -163,4 +167,17 @@ export async function getCategories(): Promise<GetCategoriesResponse> {
     })
 
     return handleResponse<GetCategoriesResponse>(res)
+}
+
+export async function cancelJob(jobId: string, token: string): Promise<{ message: string}> {
+    const res = await fetch(`${BASE_URL}/jobs/${jobId}/cancel`, {
+        method: 'PATCH',
+        headers: {
+            'Content-type' : 'application/json',
+            'Authorization' : `Bearer ${token}`
+        },
+        credentials: 'include'
+    })
+
+    return handleResponse<{ message: string}>(res)
 }

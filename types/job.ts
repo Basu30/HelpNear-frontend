@@ -11,12 +11,12 @@ export type JobRequest = {
     city: string
     district: string | null
     address: string | null
-    preferred_date: string 
+    preferred_date: string | null
     preferred_time: string | null
     status: JobStatus
     selected_quote_id: string | null
-    created_at: Date
-    updated_at: Date
+    created_at: string
+    updated_at: string
     category_name?: string
     has_quoted?: boolean
 }
@@ -51,4 +51,12 @@ export type MyQuote = {
     estimated_time: string | null
     message: string | null
     status: 'pending' | 'accepted' | 'rejected' | 'withdrawn'
+}
+
+export type CustomerJob = JobRequest & {
+    category_name: string
+    quote_count: number
+    pending_count: number
+    lowest_price: number | null
+    booking_id: string | null
 }

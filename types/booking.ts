@@ -54,19 +54,26 @@ export type BookingDetail = BookingBase & {
     estimated_time: string | null
     message: string | null
 
+    bio: string | null
     provider_name: string
     provider_email: string
     provider_phone: string | null
     provider_city: string | null
+    provider_district: string | null
     provider_rating: number | null
     provider_total_reviews: number | null
     completed_jobs: number | null
+    experience_years: number | null
     is_verified: boolean | null
+
+    budget_min: number
+    budget_max: number
    
     customer_name: string
     customer_email: string
     customer_phone: string | null
     customer_city: string | null
+    customer_district: string
     customer_rating: number | null
     customer_total_reviews: number | null
     customer_completed_bookings: number | null
