@@ -234,6 +234,7 @@ const Login = () => {
                             >
                                 <option value='customer'>Customer</option>
                                 <option value='provider'>Provider</option>
+                                <option value='admin'>Admin</option>
                             </select>
                             <div className="active:scale-97">
                                 <span className="cursor-pointer hover:text-red-400 ">Forget your password</span>
