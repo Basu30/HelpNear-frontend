@@ -167,7 +167,7 @@ export default function AdminUsersPage() {
                                 {users.map(u => (
                                     <tr key={u.id} className="border-t border-gray-100">
                                         <td className="px-4 py-3">
-                                            <p className="font-medium">{u.full_name}</p>
+                                            <p className="font-medium text-black">{u.full_name}</p>
                                             <p className="text-xs text-gray-400">{u.email}</p>
                                         </td>
                                         <td className="px-4 py-3">
