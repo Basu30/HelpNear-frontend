@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 import { useAuth } from "@/lib/auth-context"
+import Skeleton from "@/components/UI/Skeleton"
 import { getAdminOverview, type AdminOverview } from "@/services/admin.service"
 
 const cardClass = "bg-white border border-gray-200 rounded-2xl p-5 shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)]"
@@ -28,18 +29,42 @@ export default function AdminOverviewPage() {
     const [data, setData] = useState<AdminOverview | null>(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
+    const [reloadKey, setReloadKey] = useState(0)
 
     useEffect(() => {
         if (isLoading || !token) return
 
+        setLoading(true)
+        setError(null)
         getAdminOverview(token)
             .then(setData)
             .catch(err => setError(err instanceof Error ? err.message : 'Failed to load overview.'))
             .finally(() => setLoading(false))
-    }, [isLoading, token])
+    }, [isLoading, token, reloadKey])
 
-    if (loading) return <p className="text-gray-400 text-center mt-20">Loading...</p>
-    if (error)   return <p className="text-red-500 text-center mt-20">{error}</p>
+    const shell = "h-full overflow-auto bg-gradient-to-br from-slate-20 via-blue-100 to-indigo-20 md:px-10 md:py-6 p-3"
+
+    if (loading) return (
+        <main className={shell}>
+            <Skeleton className="h-8 w-56 mb-2" />
+            <Skeleton className="h-4 w-72 mb-5" />
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+                {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24" />)}
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <Skeleton className="h-64 lg:col-span-2" />
+                <Skeleton className="h-64" />
+            </div>
+        </main>
+    )
+    if (error) return (
+        <main className={`${shell} flex flex-col items-center justify-center`}>
+            <p className="text-red-500">{error}</p>
+            <button onClick={() => setReloadKey(k => k + 1)} className="mt-2 text-sm underline text-blue-600 cursor-pointer">
+                Try again
+            </button>
+        </main>
+    )
     if (!data)   return null
 
     // ---------- DERIVED ----------
@@ -63,8 +88,8 @@ export default function AdminOverviewPage() {
     ].filter(a => a.count > 0)
 
     return (
-        <main className="h-[100vh] text-black overflow-auto bg-gradient-to-br from-slate-20 via-blue-100 to-indigo-20 md:px-10 md:py-6 p-3">
-            <h1 className="text-2xl text-white font-bold">Platform overview</h1>
+        <main className={shell}>
+            <h1 className="text-2xl font-bold">Platform overview</h1>
             <p className="text-sm text-gray-500 mb-5">How HelpNear is doing right now.</p>
 
             {/* KPI TILES */}

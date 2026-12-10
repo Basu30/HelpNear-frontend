@@ -1,15 +1,8 @@
-// What; wraps ALL provider pages automatically
-// Why: sidebar appears on every page without importing it each time
 'use client'
-import SideBar from "./sidebar";
+// Wraps ALL provider pages: the sidebar appears on every page without importing it each time
+import SideBar from "./sidebar"
+import DashboardShell from "@/components/UI/DashboardShell"
 
-export default function ProviderLayout({ children } : { children: React.ReactNode }) {
-    return (
-        <main className="min-h-screen bg-white flex">
-            <SideBar/>
-            <div className="flex-1">
-                {children}
-            </div>
-        </main>
-    )
+export default function ProviderLayout({ children }: { children: React.ReactNode }) {
+    return <DashboardShell sidebar={<SideBar />}>{children}</DashboardShell>
 }

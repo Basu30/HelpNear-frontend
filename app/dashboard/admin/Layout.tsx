@@ -3,7 +3,7 @@
 import { useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/lib/auth-context"
-import SideBar from "./Sidebar"
+import SideBar from "./sidebar"
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
     const { user, isLoading } = useAuth()
@@ -20,9 +20,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     }
 
     return (
-        <div className="min-h-screen flex bg-white text-black">
+        <div className="h-dvh flex flex-col md:flex-row overflow-hidden bg-white text-black">
             <SideBar />
-            <div className="flex-1 min-w-0">{children}</div>
+            <div className="flex-1 min-w-0 min-h-0">{children}</div>
         </div>
     )
 }

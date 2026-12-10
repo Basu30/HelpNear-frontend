@@ -12,9 +12,10 @@
     "@types/js-cookie": "^3.0.6",
     "js-cookie": "^3.0.5",
     "next": "^16.2.2",
+    "next-intl": "^4.17.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "socket.io-client": "^4.8.3",
+    "socket.io-client": "^4.2.0",
     "tailwind-scrollbar-hide": "^4.0.0"
   },
   "devDependencies": {

@@ -1,0 +1,73 @@
+{
+  "Common": {
+    "show": "Show",
+    "hide": "Hide",
+    "language": "Language"
+  },
+  "Auth": {
+    "logIn": "Log in",
+    "loggingIn": "Logging in...",
+    "register": "Register",
+    "registering": "Registering...",
+    "createAccount": "Create Account",
+    "orUseEmailPassword": "or use your email and password",
+    "orUseEmailRegister": "or use your email for registration",
+    "email": "Email",
+    "password": "Password",
+    "passwordMin": "Password (min 8 characters)",
+    "fullName": "Full name",
+    "forgotLink": "Forgot your password?",
+    "noAccount": "No account yet?",
+    "haveAccount": "Already have an account?",
+    "roleLabel": "I want to",
+    "roleCustomer": "I need services (Customer)",
+    "roleProvider": "I offer services (Provider)",
+    "helloTitle": "Hello, Friend!",
+    "helloText": "Register with your personal details to use all of the site features",
+    "welcomeTitle": "Welcome Back",
+    "welcomeText": "Enter your personal details to use all of the site features",
+    "accountCreated": "Account created. Log in to continue.",
+    "loginFailed": "Could not log in. Please try again.",
+    "registerFailed": "Could not register. Please try again.",
+    "socialSoon": "{provider} sign-in coming soon",
+    "homeAria": "HelpNear home"
+  },
+  "Forgot": {
+    "title": "Forgot password?",
+    "intro": "Enter the email you registered with and we will send you a reset link.",
+    "send": "Send reset link",
+    "sending": "Sending...",
+    "back": "Back to log in",
+    "sent": "If an account exists for <b>{email}</b>, we sent a link to reset your password. The link works for 1 hour.",
+    "failed": "Something went wrong. Please try again."
+  },
+  "Reset": {
+    "title": "Reset password",
+    "missingToken": "This reset link is missing its token. Please request a new one.",
+    "requestNew": "Request a new link",
+    "done": "Your password was updated.",
+    "login": "Log in",
+    "newPassword": "New password (min 8 characters)",
+    "confirm": "Confirm new password",
+    "mismatch": "Passwords do not match.",
+    "save": "Set new password",
+    "saving": "Saving...",
+    "failed": "Something went wrong. Please try again."
+  },
+  "Nav": {
+    "dashboard": "Dashboard",
+    "browseJobs": "Browse Jobs",
+    "myQuotes": "My Quotes",
+    "accepted": "Accepted",
+    "messages": "Messages",
+    "myProfile": "My Profile",
+    "myJobs": "My Jobs",
+    "quotes": "Quotes",
+    "bookings": "Bookings",
+    "profile": "Profile",
+    "createJob": "Create Job",
+    "logout": "Log out",
+    "logoutConfirm": "Confirm to log out!",
+    "announcement": "Here could be Announcement"
+  }
+}

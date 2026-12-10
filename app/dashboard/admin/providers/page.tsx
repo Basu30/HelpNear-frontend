@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useAuth } from "@/lib/auth-context"
+import Skeleton from "@/components/UI/Skeleton"
 import {
     getAdminProviders, setProviderVerified,
     type AdminProvider, type AdminProvidersPage, type ProviderStatus,
@@ -25,6 +26,7 @@ export default function AdminProvidersPage() {
     const [loadError, setLoadError] = useState<string | null>(null)
     const [actionError, setActionError] = useState<string | null>(null)
     const [busyId, setBusyId] = useState<string | null>(null)
+    const [reloadKey, setReloadKey] = useState(0)
 
     useEffect(() => {
         if (isLoading || !token) return
@@ -37,7 +39,7 @@ export default function AdminProvidersPage() {
             .finally(() => { if (!cancelled) setLoading(false) })
 
         return () => { cancelled = true }
-    }, [isLoading, token, status, page])
+    }, [isLoading, token, status, page, reloadKey])
 
     const handleVerify = async (p: AdminProvider) => {
         const next = !p.is_verified
@@ -70,7 +72,7 @@ export default function AdminProvidersPage() {
     const providers = result?.data ?? []
 
     return (
-        <main className="h-[100vh] flex flex-col overflow-hidden bg-gradient-to-br from-slate-20 via-blue-100 to-indigo-20 md:px-10 md:py-6 p-3">
+        <main className="h-full flex flex-col overflow-hidden bg-gradient-to-br from-slate-20 via-blue-100 to-indigo-20 md:px-10 md:py-6 p-3">
             <h1 className="text-2xl font-bold">Providers</h1>
             <p className="text-sm text-gray-500 mb-4">Review profiles and verify trusted providers.</p>
 
@@ -93,9 +95,17 @@ export default function AdminProvidersPage() {
 
             <div className={`${cardClass} flex-1 min-h-0 flex flex-col overflow-hidden`}>
                 {loadError ? (
-                    <p className="text-red-500 text-center my-auto">{loadError}</p>
+                    <div className="my-auto text-center">
+                        <p className="text-red-500">{loadError}</p>
+                        <button onClick={() => setReloadKey(k => k + 1)} className="mt-2 text-sm underline text-blue-600 cursor-pointer">
+                            Try again
+                        </button>
+                    </div>
                 ) : (
                     <div className={`flex-1 min-h-0 overflow-y-auto divide-y divide-gray-100 ${loading ? 'opacity-60' : ''}`}>
+                        {loading && !result && Array.from({ length: 4 }).map((_, i) => (
+                            <div key={`sk-${i}`} className="p-4"><Skeleton className="h-24 w-full" /></div>
+                        ))}
                         {providers.map(p => (
                             <div key={p.id} className="p-4 flex flex-col md:flex-row md:items-start gap-3">
                                 <div className="flex-1 min-w-0">
