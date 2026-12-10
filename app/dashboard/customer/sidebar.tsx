@@ -60,7 +60,7 @@ const SideBar = () => {
                     ))}
                 </ul>
 
-                <div className="mx-6 rounded-xl bg-blue-300 md:py-50">{t('announcement')}</div>
+                <div className="mx-6 rounded-xl bg-blue-300 md:py-40">{t('announcement')}</div>
 
                 <div className="flex flex-col items-center gap-3 pt-6 pb-2">
                     <LanguageSwitcher />
