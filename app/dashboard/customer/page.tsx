@@ -3,6 +3,8 @@
 import Image from "next/image"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
+import { useLocale, useTranslations } from "next-intl"
+import Skeleton from "@/components/UI/Skeleton"
 import { useAuth } from "@/lib/auth-context"
 import { getOwnProfile } from "@/services/customer.service"
 import { getCustomerBookings } from "@/services/booking.service"
@@ -20,8 +22,7 @@ const statusColors: Record<string, string> = {
     cancelled:   'bg-red-100 text-red-700',
 }
 
-const capitalize = (s?: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '')
-const plural = (n: number, word: string) => `${n} ${word}${n !== 1 ? 's' : ''}`
+const LOCALES: Record<string, string> = { en: 'en-CA', mn: 'mn-MN' }
 
 type AttentionItem = {
     key: string
@@ -33,6 +34,10 @@ type AttentionItem = {
 export default function CustomerDashboard() {
     const { user, token, isLoading } = useAuth()
     const router = useRouter()
+    const t = useTranslations('CustomerDashboard')
+    const tStatus = useTranslations('Status')
+    const tCommon = useTranslations('Common')
+    const loc = LOCALES[useLocale()] ?? 'en-CA'
 
     // DATA FROM API
     const [profile, setProfile] = useState<CustomerProfile | null>(null)
@@ -43,9 +48,14 @@ export default function CustomerDashboard() {
     // UI
     const [loading, setLoading] = useState(true)
     const [loadError, setLoadError] = useState<string | null>(null)
+    const [reloadKey, setReloadKey] = useState(0)
 
     useEffect(() => {
         if (isLoading || !token) return
+
+        let cancelled = false
+        setLoading(true)
+        setLoadError(null)
 
         Promise.all([
             getOwnProfile(token),
@@ -54,24 +64,35 @@ export default function CustomerDashboard() {
             getCustomerJobsWithQuotes(token),
         ])
             .then(([p, b, j, q]) => {
+                if (cancelled) return
                 setProfile(p.profile)
                 setBookings(b.bookings)
                 setJobs(j.jobs)
                 setJobsWithQuotes(q.jobs)
             })
-            .catch(err => setLoadError(err.message))
-            .finally(() => setLoading(false))
-    }, [isLoading, token])
+            .catch(err => { if (!cancelled) setLoadError(err instanceof Error ? err.message : t('loadFailed')) })
+            .finally(() => { if (!cancelled) setLoading(false) })
+
+        return () => { cancelled = true }
+    }, [isLoading, token, reloadKey])
 
     if (loading) return (
-        <div className="flex justify-center items-center min-h-screen">
-            <p className="text-gray-400">Loading dashboard...</p>
-        </div>
+        <main className="h-full overflow-auto p-4 flex flex-col gap-4">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-40 w-full" />
+            <Skeleton className="h-20 w-full" />
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20" />)}
+            </div>
+        </main>
     )
 
     if (loadError) return (
-        <div className="flex justify-center items-center min-h-screen">
+        <div className="flex flex-col justify-center items-center h-full gap-2">
             <p className="text-red-500">{loadError}</p>
+            <button onClick={() => setReloadKey(k => k + 1)} className="text-sm underline text-blue-600 cursor-pointer">
+                {tCommon('tryAgain')}
+            </button>
         </div>
     )
 
@@ -94,8 +115,8 @@ export default function CustomerDashboard() {
     if (waitingQuotes > 0) {
         attention.push({
             key: 'quotes',
-            text: `${plural(waitingQuotes, 'quote')} waiting for your decision on ${plural(jobsWaiting, 'job')}`,
-            action: 'Review quotes',
+            text: t('attnQuotes', { quotes: waitingQuotes, jobs: jobsWaiting }),
+            action: t('attnQuotesAction'),
             href: '/dashboard/customer/c_quotes',
         })
     }
@@ -103,8 +124,8 @@ export default function CustomerDashboard() {
     if (toReview.length > 0) {
         attention.push({
             key: 'reviews',
-            text: `${plural(toReview.length, 'completed booking')} waiting for your review`,
-            action: 'Leave a review',
+            text: t('attnReviews', { count: toReview.length }),
+            action: t('attnReviewsAction'),
             // one booking: open it directly. Several: open the list
             href: toReview.length === 1
                 ? `/dashboard/customer/booking/${toReview[0].id}`
@@ -113,20 +134,20 @@ export default function CustomerDashboard() {
     }
 
     return (
-        <main className="h-[100vh] overflow-auto no-scrollbar text-black text-center bg-gradient-to-br from-slate-20 via-blue-100 to-indigo-20">
+        <main className="h-full overflow-auto no-scrollbar text-black text-center bg-gradient-to-br from-slate-20 via-blue-100 to-indigo-20">
             <div className="flex flex-col justify-between items-center md:p-4 m-2">
                 <div className="flex items-center w-full justify-between">
                     <div className="flex justify-start h-10 p-2 w-1/2 text-black rounded-2xl bg-gray-200 hover:bg-gray-300 active:border-none  shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)]">
                         <Image
                             src={'/images/search.png'}
-                            alt="Search"
+                            alt={t('search')}
                             width={25}
                             height={10}
                             className="active:scale-97 text-white"
                         />
                         <input
-                            title="Search"
-                            placeholder="Search..."
+                            title={t('search')}
+                            placeholder={t('searchPlaceholder')}
                             className="w-full ml-2 border-none outline-none"
                         />
                     </div>
@@ -165,11 +186,11 @@ export default function CustomerDashboard() {
 
                         <div className="text-left space-y-2">
                             <h1 className="md:text-[1.5rem] font-bold">{user?.full_name}</h1>
-                            <p className="text-sm">{capitalize(user?.role)}</p>
+                            <p className="text-sm">{user?.role === 'customer' ? t('roleCustomer') : user?.role}</p>
                             <p className="text-xs">
                                 {profile?.city && profile?.district
                                     ? `${profile.city}, ${profile.district}`
-                                    : profile?.city ?? 'Location not set'}
+                                    : profile?.city ?? t('locationNotSet')}
                             </p>
                             <div className="flex space-x-2">
                                 <div className="flex bg-blue-400 rounded-xl px-0.5 py-0.5 text-xs gap-1 items-center">
@@ -180,7 +201,7 @@ export default function CustomerDashboard() {
                                         height={20}
                                         className="md:w-1/8 h-auto ml-1"
                                     />
-                                    {ratingText} - ({profile?.total_reviews ?? 0} reviews)
+                                    {ratingText} - ({t('reviews', { count: profile?.total_reviews ?? 0 })})
                                 </div>
                                 <span className="flex items-center bg-blue-400 rounded-xl px-2 text-xs gap-1">
                                     <Image
@@ -190,7 +211,7 @@ export default function CustomerDashboard() {
                                         height={50}
                                         className="w-1/2 h-auto"
                                     />
-                                    {profile?.is_identity_verified ? 'Verified' : 'Unverified'}
+                                    {profile?.is_identity_verified ? t('verified') : t('unverified')}
                                 </span>
                             </div>
                         </div>
@@ -200,7 +221,7 @@ export default function CustomerDashboard() {
                     <button
                         onClick={() => router.push('/dashboard/customer/c_profile')}
                         className="bg-blue-600 md:text-[1.1rem] text-sm border-1 border-blue-700 rounded-xl md:py-1 md:px-6 px-2 md:mr-10 hover:bg-blue-700 active:scale-98 cursor-pointer shadow-[0px_0px_10px_0px_rgba(0,0,0,0.2)]">
-                        ✏️ Edit profile
+                        {t('editProfile')}
                     </button>
                 </div>
 
@@ -211,12 +232,12 @@ export default function CustomerDashboard() {
                     }`}>
                         {attention.length === 0 ? (
                             <p className="font-semibold text-green-800">
-                                ✓ You&apos;re all caught up. Nothing needs your attention right now.
+                                {t('allCaughtUp')}
                             </p>
                         ) : (
                             <>
                                 <h2 className="font-bold text-yellow-900 mb-3">
-                                    Needs your attention ({attention.length})
+                                    {t('needsAttention', { count: attention.length })}
                                 </h2>
                                 <div className="flex flex-col gap-3">
                                     {attention.map((item) => (
@@ -242,12 +263,12 @@ export default function CustomerDashboard() {
                     <div className="flex flex-col gap-4 md:w-2/3">
 
                         {/* STATS */}
-                        <div className="grid grid-cols-4 gap-4">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                             {[
-                                [String(jobs.length), 'Jobs Posted'],
-                                [String(completed), 'Jobs Completed'],
-                                [ratingText, 'Average Rating'],
-                                [String(cancelled), 'Cancelled'],
+                                [String(jobs.length), t('statJobsPosted')],
+                                [String(completed), t('statJobsCompleted')],
+                                [ratingText, t('statAvgRating')],
+                                [String(cancelled), t('statCancelled')],
                             ].map(([value, label]) => (
                                 <div
                                     key={label}
@@ -262,16 +283,16 @@ export default function CustomerDashboard() {
                         {/* RECENT BOOKINGS */}
                         <div className="flex flex-col justify-center items-center bg-white border-1 border-gray-200 rounded-2xl p-4 shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)]">
                             <div className="flex justify-between w-full items-center mb-4 p-2">
-                                <h1 className="font-bold w-full text-left">Recent Bookings</h1>
+                                <h1 className="font-bold w-full text-left">{t('recentBookings')}</h1>
                                 <button
                                     onClick={() => router.push('/dashboard/customer/booking')}
                                     className="flex w-full justify-end text-blue-800 font-medium hover:text-blue-500 active:scale-98">
-                                    View all
+                                    {t('viewAll')}
                                 </button>
                             </div>
 
                             {bookings.length === 0 ? (
-                                <p className="text-gray-500 py-6">No bookings yet</p>
+                                <p className="text-gray-500 py-6">{t('noBookings')}</p>
                             ) : (
                                 <div className="flex flex-col gap-4 justify-start w-full px-4">
                                     {bookings.slice(0, 3).map((b) => (
@@ -282,7 +303,7 @@ export default function CustomerDashboard() {
                                             <div className="bg-blue-200 rounded-xl h-max p-2">
                                                 <Image
                                                     src={'/images/experience.png'}
-                                                    alt="Booking"
+                                                    alt={t('bookingAlt')}
                                                     width={50}
                                                     height={50}
                                                     className="w-auto h-auto"
@@ -291,9 +312,9 @@ export default function CustomerDashboard() {
 
                                             <div className="flex flex-col text-left text-gray-500 -space-y-1 mb-2 w-full">
                                                 <span className="text-black font-bold text-[1.1rem] mb-1">{b.title}</span>
-                                                <span>Provider: {b.provider_name ?? '—'}</span>
+                                                <span>{t('provider')}: {b.provider_name ?? '—'}</span>
                                                 <span>
-                                                    {new Date(b.created_at).toLocaleDateString('en-CA', {
+                                                    {new Date(b.created_at).toLocaleDateString(loc, {
                                                         year: 'numeric', month: 'short', day: 'numeric',
                                                     })}
                                                 </span>
@@ -301,7 +322,7 @@ export default function CustomerDashboard() {
 
                                             <div className="flex flex-col items-end justify-center gap-1 mb-2">
                                                 <span className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${statusColors[b.status] ?? 'bg-gray-100 text-gray-700'}`}>
-                                                    {b.status.toUpperCase()}
+                                                    {tStatus(b.status).toUpperCase()}
                                                 </span>
                                                 <span className="font-semibold text-black">${b.price}</span>
                                             </div>
@@ -315,21 +336,21 @@ export default function CustomerDashboard() {
                     <div className="flex flex-col md:w-1/3 gap-3">
                         {/* QUICK ACTIONS */}
                         <div className="flex flex-col bg-white rounded-xl p-4 gap-2 shadow-[0px_0px_6px_0px_rgba(0,0,0,0.2)]">
-                            <h1 className="font-medium text-left">Quick Actions</h1>
+                            <h1 className="font-medium text-left">{t('quickActions')}</h1>
                             <button
                                 onClick={() => router.push('/dashboard/customer/create_job')}
                                 className="px-4 py-2 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 active:scale-98">
-                                Post a job
+                                {t('postJob')}
                             </button>
                             <button
                                 onClick={() => router.push('/dashboard/customer/c_jobs')}
                                 className="px-4 py-2 rounded-xl border border-gray-300 hover:bg-gray-50 active:scale-98">
-                                My jobs
+                                {t('myJobs')}
                             </button>
                             <button
                                 onClick={() => router.push('/dashboard/customer/c_messages')}
                                 className="px-4 py-2 rounded-xl border border-gray-300 hover:bg-gray-50 active:scale-98">
-                                Messages
+                                {t('messages')}
                             </button>
                         </div>
                     </div>

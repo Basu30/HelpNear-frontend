@@ -2,10 +2,13 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useAuth } from '@/lib/auth-context'
 import { getCustomerJobsWithQuotes } from '@/services/quotes.service'
 import type { JobWithQuotes } from '@/services/quotes.service'
+import JobThumbs from '@/components/UI/JobThumbs'
+import Skeleton from '@/components/UI/Skeleton'
 
 const jobStatusColors: Record<string, string> = {
     open:        'bg-green-100 text-green-700',
@@ -16,32 +19,51 @@ const jobStatusColors: Record<string, string> = {
     cancelled:   'bg-red-100 text-red-700',
 }
 
+const LOCALES: Record<string, string> = { en: 'en-CA', mn: 'mn-MN' }
+
 export default function AllJobQuotes() {
     const { token, isLoading } = useAuth()
     const router = useRouter()
+    const t = useTranslations('CustomerQuotes')
+    const tStatus = useTranslations('Status')
+    const tCommon = useTranslations('Common')
+    const loc = LOCALES[useLocale()] ?? 'en-CA'
 
     const [jobs, setJobs] = useState<JobWithQuotes[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
+    const [reloadKey, setReloadKey] = useState(0)
 
     useEffect(() => {
         if (isLoading || !token) return
 
+        let cancelled = false
+        setLoading(true)
+        setError(null)
+
         getCustomerJobsWithQuotes(token)
-            .then(data => setJobs(data.jobs))
-            .catch(err => setError(err.message))
-            .finally(() => setLoading(false))
-    }, [isLoading, token])
+            .then(data => { if (!cancelled) setJobs(data.jobs) })
+            .catch(err => { if (!cancelled) setError(err instanceof Error ? err.message : t('loadFailed')) })
+            .finally(() => { if (!cancelled) setLoading(false) })
+
+        return () => { cancelled = true }
+    }, [isLoading, token, reloadKey])
 
     if (loading) return (
-        <main className="flex justify-center items-center min-h-[60vh] text-black">
-            <p className="text-lg font-medium">Loading quotes...</p>
+        <main className="h-full overflow-auto p-4 md:p-6">
+            <div className="max-w-5xl mx-auto flex flex-col gap-4">
+                <Skeleton className="h-9 w-40" />
+                {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-32" />)}
+            </div>
         </main>
     )
 
     if (error) return (
-        <main className="flex justify-center items-center min-h-[60vh]">
+        <main className="flex flex-col justify-center items-center h-full gap-2">
             <p className="text-red-500">{error}</p>
+            <button onClick={() => setReloadKey(k => k + 1)} className="text-sm underline text-blue-600 cursor-pointer">
+                {tCommon('tryAgain')}
+            </button>
         </main>
     )
 
@@ -53,17 +75,17 @@ export default function AllJobQuotes() {
     const waitingTotal = jobs.reduce((sum, j) => sum + j.pending_count, 0)
 
     return (
-        <main className="text-black min-h-screen bg-gray-100 p-4 md:p-6">
+        <main className="text-black h-full overflow-auto bg-gray-100 p-4 md:p-6">
             <div className="max-w-5xl mx-auto">
-                <h1 className="text-2xl md:text-3xl font-bold text-gray-900">Quotes</h1>
+                <h1 className="text-2xl md:text-3xl font-bold text-gray-900">{t('title')}</h1>
                 <p className="text-sm text-gray-500 mt-1 mb-6">
-                    All your jobs that have received quotes.
+                    {t('subtitle')}
                 </p>
 
                 {waitingTotal > 0 && (
                     <div className="bg-green-50 border border-green-200 rounded-2xl p-4 mb-6">
                         <p className="font-semibold text-green-800">
-                            {waitingTotal} quote{waitingTotal !== 1 ? 's are' : ' is'} waiting for your decision
+                            {t('waiting', { count: waitingTotal })}
                         </p>
                     </div>
                 )}
@@ -71,13 +93,13 @@ export default function AllJobQuotes() {
                 {sortedJobs.length === 0 ? (
                     <div className="text-center py-20 bg-white rounded-2xl border">
                         <p className="text-gray-500 text-lg mb-4">
-                            No quotes yet. Providers will respond to your jobs soon.
+                            {t('empty')}
                         </p>
                         <Link
                             href="/dashboard/customer/create_job"
                             className="bg-blue-600 text-white px-6 py-2 rounded-xl hover:bg-blue-700"
                         >
-                            Post a job
+                            {t('postJob')}
                         </Link>
                     </div>
                 ) : (
@@ -94,45 +116,50 @@ export default function AllJobQuotes() {
                                         <div className="flex items-center gap-3">
                                             <h2 className="text-xl font-semibold text-gray-900">{job.title}</h2>
                                             <span className={`px-3 py-1 rounded-full text-xs font-medium whitespace-nowrap ${jobStatusColors[job.status] ?? 'bg-gray-100 text-gray-700'}`}>
-                                                {job.status}
+                                                {tStatus(job.status)}
                                             </span>
                                         </div>
                                         <p className="text-sm text-gray-500">
                                             {job.city}{job.district ? `, ${job.district}` : ''}
                                         </p>
+                                        <JobThumbs images={job.images} />
                                         <p className="text-sm text-gray-500">
-                                            Budget:{' '}
+                                            {t('budget')}:{' '}
                                             {job.budget_min != null || job.budget_max != null
-                                                ? `${job.budget_min != null ? '$' + job.budget_min : '—'} to ${job.budget_max != null ? '$' + job.budget_max : '—'}`
-                                                : 'Not set'}
+                                                ? t('budgetRange', {
+                                                    min: job.budget_min != null ? '$' + job.budget_min : '—',
+                                                    max: job.budget_max != null ? '$' + job.budget_max : '—',
+                                                })
+                                                : t('budgetNotSet')}
                                         </p>
                                         <p className="text-xs text-gray-400">
-                                            Latest quote{' '}
-                                            {new Date(job.latest_quote_at).toLocaleDateString('en-CA', {
-                                                year: 'numeric', month: 'short', day: 'numeric',
+                                            {t('latestQuote', {
+                                                date: new Date(job.latest_quote_at).toLocaleDateString(loc, {
+                                                    year: 'numeric', month: 'short', day: 'numeric',
+                                                }),
                                             })}
                                         </p>
                                     </div>
 
                                     <div className="flex flex-col items-start md:items-center gap-1 mt-4 md:mt-0">
                                         <p className="text-3xl font-bold text-gray-900">{job.quote_count}</p>
-                                        <p className="text-sm text-gray-500">quote{job.quote_count !== 1 ? 's' : ''}</p>
+                                        <p className="text-sm text-gray-500">{t('quoteWord', { count: job.quote_count })}</p>
                                         {lowest != null && (
-                                            <p className="text-sm text-gray-600">Lowest offer: ${lowest}</p>
+                                            <p className="text-sm text-gray-600">{t('lowestOffer', { price: lowest })}</p>
                                         )}
                                     </div>
 
                                     <div className="flex flex-col items-start md:items-end gap-2 mt-4 md:mt-0">
                                         {job.pending_count > 0 && (
                                             <span className="px-3 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-700">
-                                                {job.pending_count} awaiting your decision
+                                                {t('awaiting', { count: job.pending_count })}
                                             </span>
                                         )}
                                         <button
                                             onClick={() => router.push(`/dashboard/customer/c_quotes/${job.id}`)}
                                             className="px-5 py-2 rounded-xl bg-blue-600 text-white font-medium hover:bg-blue-700 active:scale-98 transition"
                                         >
-                                            {job.pending_count > 0 ? 'Review quotes' : 'View quotes'}
+                                            {job.pending_count > 0 ? t('review') : t('view')}
                                         </button>
                                     </div>
                                 </div>

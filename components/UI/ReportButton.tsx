@@ -2,11 +2,13 @@
 
 import { useState } from "react"
 import { useAuth } from "@/lib/auth-context"
+import { useTranslations } from "next-intl"
 import { createReport } from "@/services/report.service"
 
 // Usage on both booking detail pages:  <ReportButton bookingId={booking.id} />
 export default function ReportButton({ bookingId }: { bookingId: string }) {
     const { token } = useAuth()
+    const t = useTranslations('Report')
     const [open, setOpen] = useState(false)
     const [reason, setReason] = useState('')
     const [submitting, setSubmitting] = useState(false)
@@ -27,14 +29,14 @@ export default function ReportButton({ bookingId }: { bookingId: string }) {
             setOpen(false)
             setReason('')
         } catch (err) {
-            setError(err instanceof Error ? err.message : 'Could not send the report.')
+            setError(err instanceof Error ? err.message : t('failed'))
         } finally {
             setSubmitting(false)
         }
     }
 
     if (sent) {
-        return <p className="text-sm text-green-600">Report sent. Our team will review it.</p>
+        return <p className="text-sm text-green-600">{t('sent')}</p>
     }
 
     return (
@@ -43,7 +45,7 @@ export default function ReportButton({ bookingId }: { bookingId: string }) {
                 onClick={() => setOpen(true)}
                 className="text-sm text-gray-500 underline hover:text-red-600 cursor-pointer"
             >
-                Report a problem
+                {t('link')}
             </button>
 
             {open && (
@@ -52,9 +54,9 @@ export default function ReportButton({ bookingId }: { bookingId: string }) {
                         className="bg-white rounded-2xl p-5 w-full max-w-md shadow-xl"
                         onClick={e => e.stopPropagation()}
                     >
-                        <h2 className="text-lg font-bold">Report a problem</h2>
+                        <h2 className="text-lg font-bold">{t('link')}</h2>
                         <p className="text-sm text-gray-500 mb-3">
-                            Tell us what went wrong with this booking. Only our admin team sees this.
+                            {t('intro')}
                         </p>
 
                         <textarea
@@ -62,7 +64,7 @@ export default function ReportButton({ bookingId }: { bookingId: string }) {
                             onChange={e => setReason(e.target.value)}
                             rows={5}
                             maxLength={1000}
-                            placeholder="What happened?"
+                            placeholder={t('placeholder')}
                             className="w-full border border-gray-300 rounded-xl p-3 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"
                         />
                         <p className="text-xs text-gray-400 text-right">{reason.length}/1000</p>
@@ -71,14 +73,14 @@ export default function ReportButton({ bookingId }: { bookingId: string }) {
 
                         <div className="flex justify-end gap-2 mt-3">
                             <button onClick={close} className="px-4 py-1.5 text-sm rounded-lg border border-gray-300 cursor-pointer">
-                                Cancel
+                                {t('cancel')}
                             </button>
                             <button
                                 onClick={handleSubmit}
                                 disabled={tooShort || submitting}
                                 className="px-4 py-1.5 text-sm rounded-lg bg-red-500 text-white disabled:opacity-40 cursor-pointer"
                             >
-                                {submitting ? 'Sending...' : 'Send report'}
+                                {submitting ? t('sending') : t('send')}
                             </button>
                         </div>
                     </div>

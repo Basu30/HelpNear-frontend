@@ -19,6 +19,7 @@ export type JobRequest = {
     updated_at: string
     category_name?: string
     has_quoted?: boolean
+    images?: string[] | null
 }
 
 export type CreateJobDTO = {
@@ -43,6 +44,7 @@ export type JobDetail = JobRequest & {
     total_completed_bookings: number | null
     total_cancelled_bookings: number | null
     is_phone_verified: boolean | null
+    images?: string[] | null
 }
 
 export type MyQuote = {
@@ -59,4 +61,5 @@ export type CustomerJob = JobRequest & {
     pending_count: number
     lowest_price: number | null
     booking_id: string | null
+    images?: string[] | null
 }

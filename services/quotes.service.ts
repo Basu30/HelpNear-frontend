@@ -40,6 +40,7 @@ export type JobWithQuotes = {
     pending_count: number
     lowest_price: number | null
     latest_quote_at: string
+    images?: string[] | null
 }
 
 type WithDrawResponse = {

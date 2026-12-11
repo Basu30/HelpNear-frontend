@@ -19,6 +19,8 @@ export type Booking = BookingBase & {
     price: number
     estimated_time: string | null
 
+    images?: string[] | null
+
 
     // only in the customer's list
     provider_name?: string
@@ -53,6 +55,9 @@ export type BookingDetail = BookingBase & {
     price: number
     estimated_time: string | null
     message: string | null
+
+    images?: string[] | null
+    job_status: string 
 
     bio: string | null
     provider_name: string

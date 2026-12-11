@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/auth-context'
 import { getJobById } from '@/services/jobs.service'
 import type { GetJobDetailResponse } from '@/services/jobs.service'
 import { submitQuote } from '@/services/quotes.service'
+import JobPhotos from '@/components/UI/JobPhotos'
 
 // Same color maps as the rest of your app
 const jobStatusColors: Record<string, string> = {
@@ -206,7 +207,12 @@ export default function ProviderJobDetail() {
                 <p className="font-medium text-gray-800">{job.preferred_time ?? 'Flexible'}</p>
               </div>
             </div>
+
+             <JobPhotos jobId={job.id}/>
+             
           </section>
+
+         
 
           {/* ───────── Right: customer + quote ───────── */}
           <aside className="space-y-6">

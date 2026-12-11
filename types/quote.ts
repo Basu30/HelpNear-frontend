@@ -20,6 +20,7 @@ export type Quote = {
     district?: string
     job_status?: string
     customer_name: string
+    images?: string[] | null
 }
 
 export type CreateQuoteDTO = {

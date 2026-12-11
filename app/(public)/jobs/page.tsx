@@ -5,6 +5,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { getAllJobs } from "@/services/jobs.service";
 import { JobRequest } from "@/types/job";
+import JobThumbs from "@/components/UI/JobThumbs";
 
 
 const jobs = [
@@ -299,6 +300,7 @@ export default function JobsPage () {
                       height={50}
                       className="md:w-40 md:h-auto object-cover rounded-md shadow-[0px_0px_6px_2px_rgba(0,0,0,0.1)]" 
                     />
+                    <JobThumbs images={job.images} />
                   </div>
 
                   <div className="p-4">
