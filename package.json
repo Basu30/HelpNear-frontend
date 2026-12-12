@@ -15,7 +15,7 @@
     "next-intl": "^4.17.1",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "socket.io-client": "^4.2.0",
+    "socket.io-client": "^4.8.4",
     "tailwind-scrollbar-hide": "^4.0.0"
   },
   "devDependencies": {

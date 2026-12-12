@@ -51,7 +51,7 @@ export default function MessagesPage() {
     s.emit('join_booking', selected.id)
 
     // LISTEN FOR NEW MESSAGE
-    s.on('new_message', (message) => {
+    s.on('new_message', (message: Message) => {
       setMessages(prev => [...prev, message])
     })
 
